@@ -1,0 +1,404 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9aa3b804-96f9-4556-a9ae-01e905f4db99",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -576,
+        -272
+      ],
+      "id": "967b37e6-e9c0-491d-9810-4adbe8f01058",
+      "name": "Webhook",
+      "webhookId": "9aa3b804-96f9-4556-a9ae-01e905f4db99"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Please process the following employee onboarding request:\n- Employee Name: {{ $json.body[\"Employee name\"] }}\n- Event Type: {{ $json.body[\"Event type\"] }}\n- Role/Job Title: {{ $json.body[\"Role / Job Title\"] }}\n- Department: {{ $json.body[\"Department\"] }}\n- Manager Email: {{ $json.body[\"Manager Email\"] }}\n- Start Date: {{ $json.body[\"Start Date\"] }}\n- Employee Email: {{ $json.body[\"Employee Email\"] }}\n- Requested Access Level: {{ $json.body[\"Requested Access Level\"] }}\n- Current Role: {{ $json.body[\"current role (blank for new hire)\"] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=\"You are an IT onboarding assistant. Read the incoming request, analyze the details, and output the required JSON fields (transition_type, summary, manager_email). Fill in the values based on the request. Do not output schema definitions or code templates.\"ssistant"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -176,
+        -384
+      ],
+      "id": "011e0f7b-235a-4b9a-aa6a-10c032f4806f",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 500,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"transition_type\": {\n      \"type\": \"string\",\n      \"enum\": [\"new_hire\", \"role_change\", \"technical_promotion\", \"department_change\"],\n      \"description\": \"Classify the request. new_hire for brand new employees. role_change for same-level moves. technical_promotion or department_change when moving to engineering, data, or a different team requiring new tool bundles.\"\n    },\n    \"access_level\": {\n      \"type\": \"string\",\n      \"enum\": [\"standard\", \"elevated\"],\n      \"description\": \"Choose 'elevated' if moving to IT, engineering, or a technical role requiring admin tools. Choose 'standard' for regular office or business roles.\"\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"description\": \"Summary of the transition details.\"\n    },\n    \"manager_email\": {\n      \"type\": \"string\",\n      \"description\": \"Manager email address.\"\n    }\n  },\n  \"required\": [\n    \"transition_type\",\n    \"access_level\",\n    \"summary\",\n    \"manager_email\"\n  ]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        -112
+      ],
+      "id": "6be08cd9-fcd5-4da4-a423-58da80d63185",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.transition_type }}",
+                    "rightValue": "new_hire",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "73e7aef0-a63e-4369-87b8-f92b832d8a02"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "New Hire Onboarding"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f0b00ba6-3490-4314-a4c9-ec89ed4b1145",
+                    "leftValue": "={{ $json.output.transition_type }}",
+                    "rightValue": "role_change",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Role Change Update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e632bb20-9aec-4e18-8332-3f96dac58884",
+                    "leftValue": "={{ $json.output.transition_type }}",
+                    "rightValue": "technical_promotion",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Technical Promotion & IT Provisioning"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d05d90c8-0f9e-4e69-9a1b-284a90aa27cf",
+                    "leftValue": "={{ $json.output.transition_type }}",
+                    "rightValue": "department_change",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Department Change & Tool Upgrade"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        -400
+      ],
+      "id": "1abf3ad6-83cc-44d4-996c-ece055c68efb",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.manager_email }}",
+        "subject": "New Hire Onboarding Approved - Action Required",
+        "message": "=Hello,  A new hire onboarding request has been processed and routed.  Summary: {{ $json.output.summary }} Access Level: {{ $json.output.access_level }}  The IT provisioning workflow has been initiated.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        -480
+      ],
+      "id": "dfeeb60d-5281-428a-a411-a15e8b7ba028",
+      "name": "Send a message",
+      "webhookId": "72777e96-bf21-4c1b-87b1-1e9823263af9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wVc3CZqGBR6Jodq3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.manager_email }}",
+        "subject": "Role Change Update - Access Review",
+        "message": "=Hello,The role change request for your team member has been processed.Summary: {{ $json.output.summary }}   > Access Level: {{$json.output.access_level }}   IT has been notified to update the user's system privileges.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        -352
+      ],
+      "id": "da496ce4-1b61-4668-a7c2-3bb4d6ce3b7f",
+      "name": "Send a message1",
+      "webhookId": "cf377425-1ea0-463a-bbc3-4fab656a353c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wVc3CZqGBR6Jodq3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.manager_email }}",
+        "subject": "Technical Transition - Elevated Access Provisioning",
+        "message": "=Hello,The technical transition request has been logged.Summary: {{ $json.output.summary }}   > Access Level: {{$json.output.access_level }}   Advanced tooling and technical access packages are currently being provisioned.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        736,
+        -208
+      ],
+      "id": "3636a157-1aca-4256-be2d-065012bb78c2",
+      "name": "Send a message2",
+      "webhookId": "d7253ee2-82ec-419e-b60e-f9dfcba4d2f4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wVc3CZqGBR6Jodq3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.output.manager_email }}",
+        "subject": "Department Transition - Elevated Access Provisioning",
+        "message": "=Hello,The department transition request has been logged.Summary: {{ $json.output.summary }}   > Access Level: {{$json.output.access_level }}   Advanced tooling and technical access packages are currently being provisioned.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        -96
+      ],
+      "id": "3f5eaea6-2af3-40f2-a35b-537140aab788",
+      "name": "Send a message3",
+      "webhookId": "dbdd7c7e-ba68-45f9-beb4-04ef6922e6a9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wVc3CZqGBR6Jodq3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -240,
+        64
+      ],
+      "id": "9623aa29-a081-4635-ad2f-a187a09cef84",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xhdiGPMgJ5IjZigJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -368,
+        -112
+      ],
+      "id": "ef925150-288f-47e7-a50f-5b03208c89c3",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xhdiGPMgJ5IjZigJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "99a39350-c1b1-4c61-9b64-468fe3cd849a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8a9d6124fbcb4115367de6d7d1347f0dbc66a258f8b0d7e8fe175b4f9409895"
+  },
+  "nodeGroups": [],
+  "id": "gfpDunnqbDEJ6jwa",
+  "tags": []
+}
